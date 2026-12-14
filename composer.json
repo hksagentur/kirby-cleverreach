@@ -1,0 +1,43 @@
+{
+  "name": "hksagentur/kirby-cleverreach",
+  "description": "Subscribe visitors of a Kirby website to CleverReach newsletters",
+  "type": "kirby-plugin",
+  "license": "ISC",
+  "authors": [
+    {
+      "name": "Daniel Weidner",
+      "email": "d.weidner@hks-agentur.de",
+      "homepage": "https://hks-agentur.de"
+    }
+  ],
+  "autoload": {
+    "psr-4": {
+      "Hks\\CleverReach\\": "src/"
+    }
+  },
+  "require": {
+    "php": ">=8.2.0",
+    "getkirby/composer-installer": "^1.2"
+  },
+  "require-dev": {
+    "getkirby/cms": "^5.5",
+    "laravel/pint": "^1.30"
+  },
+  "suggest": {
+    "hksagentur/kirby-webform": "Required to subscribe from a web form (Hks\\CleverReach\\Webform\\Subscribe)."
+  },
+  "config": {
+    "optimize-autoloader": true,
+    "allow-plugins": {
+      "getkirby/composer-installer": true
+    }
+  },
+  "scripts": {
+    "format": "pint --verbose",
+    "lint": "pint --verbose --test"
+  },
+  "extra": {
+    "installer-name": "cleverreach",
+    "kirby-cms-path": false
+  }
+}
