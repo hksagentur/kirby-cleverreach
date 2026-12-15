@@ -5,6 +5,8 @@ namespace Hks\CleverReach\Webform;
 use Closure;
 use Exception;
 use Hks\CleverReach\Newsletter;
+use Kirby\Exception\InvalidArgumentException;
+use Kirby\Toolkit\A;
 use Kirby\Toolkit\V;
 use Webform\Action\Action;
 use Webform\Form\FormSubmission;
@@ -66,20 +68,20 @@ class Subscribe extends Action
     public function execute(FormSubmission $submission): mixed
     {
         $email = match (true) {
-            isset($this->email) => $this->evaluate($this->email, ['submission' => $submission]),
-            isset($this->emailField) => $submission->get($this->evaluate($this->emailField, ['submission' => $submission])),
+            isset($this->email) => $this->evaluate($this->email, compact('submission')),
+            isset($this->emailField) => $submission->get($this->evaluate($this->emailField, compact('submission'))),
             default => null,
         };
 
         if (! is_string($email) || ! V::email(trim($email))) {
-            return false;
+            throw new InvalidArgumentException(message: 'The email address is invalid.');
         }
 
         $arguments = $this->apply('cleverreach:before', [
             'arguments' => [
                 'email' => $email,
-                'groupAttributes' => (array) $this->evaluate($this->groupAttributes, ['submission' => $submission]),
-                'globalAttributes' => (array) $this->evaluate($this->globalAttributes, ['submission' => $submission]),
+                'groupAttributes' => $this->evaluateAttributes($this->groupAttributes, compact('submission')),
+                'globalAttributes' => $this->evaluateAttributes($this->globalAttributes, compact('submission')),
             ],
         ], 'arguments');
 
@@ -95,7 +97,7 @@ class Subscribe extends Action
                 'exception' => $exception,
             ]);
 
-            return false;
+            throw $exception;
         }
 
         $this->dispatch('cleverreach:after', [
@@ -103,5 +105,20 @@ class Subscribe extends Action
         ]);
 
         return true;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function evaluateAttributes(array|Closure $attributes, array $inject = []): array
+    {
+        $attributes = A::wrap($this->evaluate($attributes, $inject));
+
+        $attributes = array_map(
+            fn (mixed $value) => $this->evaluate($value, $inject),
+            $attributes,
+        );
+
+        return array_filter($attributes);
     }
 }

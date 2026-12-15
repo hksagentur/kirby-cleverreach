@@ -64,7 +64,7 @@ Failures throw a `Hks\CleverReach\Exception\RequestException`, or one of its sub
 
 The resources of `Client` (`receivers()`, `flows()`, `attributes()`) return the read-only objects `Hks\CleverReach\Data\Receiver`, `Flow` and `Attribute`; a receiver's times are `DateTimeImmutable`s, null where CleverReach sends 0, and `isActive()` tells whether it confirmed and hasn't unsubscribed since.
 
-Requests use `Kirby\Http\Remote`, so Kirby's `remote` options apply. When CleverReach can't be reached at all, `Remote` throws its plain `Exception`; the webform action catches both.
+Requests use `Kirby\Http\Remote`, so Kirby's `remote` options apply. When CleverReach can't be reached at all, `Remote` throws its plain `Exception`; the webform action reports both through `webform.cleverreach:error` before rethrowing them.
 
 ## With kirby-webform
 
@@ -75,15 +75,14 @@ use Hks\CleverReach\Webform\Subscribe;
 use Webform\Form\FormSubmission;
 
 Button::create('submit')
-    ->action(fn (FormSubmission $submission) => Subscribe::create()
-        ->emailField('email')
-        ->globalAttributes(fn (FormSubmission $submission) => [
-            'markt' => $submission->get('store'),
-        ])
-        ->execute($submission));
+    ->action(Subscribe::create()->globalAttributes([
+        'markt' => fn (FormSubmission $submission) => $submission->get('store'),
+    ]));
 ```
 
-`create()` takes a group and flow ID that differ from the options. The address comes from the field `email` unless `emailField()` names another; a form without one passes it with `email()`, e.g. `->email(fn (App $kirby) => $kirby->user()?->email())`. The action returns `false` for an invalid address or a failed request. Its hooks follow webform's: `webform.cleverreach:before` (filters `arguments`), `webform.cleverreach:after` (with `status`) and `webform.cleverreach:error` (with `exception`).
+The attributes are an array or a closure that returns one, and each value may itself be a closure; all of them get the `submission` among Kirby's usual arguments. An attribute whose value is null is left out, so a closure returns null where the submission doesn't answer it. A button takes the action itself since kirby-webform 3.4.2; with older versions wrap it, `->action(fn (FormSubmission $submission) => Subscribe::create()->execute($submission))`.
+
+`create()` takes a group and flow ID that differ from the options. The address comes from the field `email` unless `emailField()` names another; a form without one passes it with `email()`, e.g. `->email(fn (App $kirby) => $kirby->user()?->email())`. The action throws for an invalid address or a failed request, so webform shows its error message instead of the success message. Its hooks follow webform's: `webform.cleverreach:before` (filters `arguments`), `webform.cleverreach:after` (with `status`) and `webform.cleverreach:error` (with `exception`).
 
 ## License
 
